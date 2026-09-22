@@ -1,0 +1,11 @@
+include README.md LICENSE NOTICE CONTRIBUTING.md requirements.txt .gitignore .gitattributes
+include app.py *.bat 工作台使用说明.md
+recursive-include src/hq_diffusion/studio *.html *.css *.js
+recursive-include training *.py *.md
+recursive-include configs *.yaml
+recursive-include inference *.py
+recursive-include tools *.py
+recursive-include examples *.json *.jsonl
+recursive-include tests *.py
+recursive-include .github *.yml
+global-exclude __pycache__ *.py[cod]

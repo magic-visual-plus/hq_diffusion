@@ -1,0 +1,7 @@
+HQ SD3 Training
+
+The trainer uses public APIs from Hugging Face Diffusers, Accelerate,
+Transformers, and PEFT. See README.md for upstream references.
+
+Model weights and training datasets are not included. Their respective licenses
+are separate from this project's source-code license.

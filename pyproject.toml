@@ -1,0 +1,49 @@
+[build-system]
+requires = ["setuptools>=77", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "hq-sd3-training"
+version = "0.1.0"
+description = "SD3 full Transformer and LoRA training with frozen text encoders"
+readme = "README.md"
+requires-python = ">=3.10"
+license = "Apache-2.0"
+license-files = ["LICENSE", "NOTICE"]
+dependencies = [
+  "torch>=2.4",
+  "diffusers==0.38.0",
+  "transformers>=4.44,<5",
+  "accelerate>=1.2,<2",
+  "peft>=0.17,<0.19",
+  "safetensors>=0.4.5",
+  "huggingface-hub>=0.34,<1",
+  "sentencepiece>=0.2",
+  "protobuf>=4",
+  "Pillow>=10",
+  "numpy>=1.26",
+  "PyYAML>=6",
+  "tqdm>=4.66",
+]
+
+[project.optional-dependencies]
+dev = ["pytest>=8", "ruff>=0.9", "build>=1"]
+logging = ["tensorboard>=2.16"]
+ui = ["flask>=3.1,<4", "sacremoses>=0.1"]
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.setuptools.package-data]
+hq_diffusion = ["studio/static/*", "studio/templates/*"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["."]
+
+[tool.ruff]
+line-length = 100
+target-version = "py310"
+
+[tool.ruff.lint]
+select = ["E4", "E7", "E9", "F", "I"]

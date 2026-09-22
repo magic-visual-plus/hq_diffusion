@@ -1,0 +1,71 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="studio-token" content="{{ token }}">
+  <title>Defect Studio · 缺陷生成工作台</title>
+  <link rel="stylesheet" href="/static/studio.css">
+  <script src="/static/studio.js" defer></script>
+</head>
+<body>
+<header class="topbar">
+  <div class="brand"><span class="brand-mark">D<span>·</span></span><div><strong>Defect Studio</strong><span class="brand-sub">工业缺陷生成工作台</span></div></div>
+  <div class="header-meta"><span class="local-badge"><i></i> 本机运行 · 图片不上传</span><button id="helpButton" class="quiet">使用说明 ↗</button></div>
+</header>
+<section class="intro"><div><div class="eyebrow">SD3 / LOCAL INPAINTING</div><h1>在选定区域，生成你需要的缺陷。</h1><p>打开图片，框选位置，描述缺陷。让模型处理细节。</p></div><div id="deviceBadge" class="device-badge">正在检测运行环境…</div></section>
+<main class="workspace">
+  <aside class="left-panel">
+    <section class="card">
+      <div class="section-heading"><span class="step">01</span><h2>准备模型</h2><span id="modelStatus" class="tag">未加载</span></div>
+      <label for="modelPath">本地 SD3 权重</label><div class="path-control"><input id="modelPath" data-lock placeholder="选择解压后的模型文件夹"><button data-browse="modelPath" data-lock title="选择 SD3 模型" aria-label="选择 SD3 模型">选择</button></div>
+      <p class="hint">专用于你的 SD3 Medium 完整训练输出（tokenizer.json 格式）。自动识别嵌套目录，不下载其他 SD3 权重。</p>
+      <label for="memoryMode">运行模式</label><select id="memoryMode" data-lock><option value="low">省显存 · 8GB 显卡推荐</option><option value="balanced">均衡 · 较大显存</option><option value="gpu">全部放入 GPU · 最快</option><option value="cpu">仅 CPU · 按层读取测试</option></select>
+      <p class="hint">没有 GPU 支持时自动选 CPU，默认 256 / 5 步 / 强度 0.2 / 引导 1，仅验证流程。CPU 推理期间会反复读取权重，请勿移动模型文件。</p>
+      <button id="loadModel" class="secondary wide" data-lock>加载模型</button>
+      <p id="loadedModel" class="hint"></p>
+    </section>
+    <section class="card">
+      <div class="section-heading"><span class="step">02</span><h2>打开图片</h2></div>
+      <label for="imageFolder">图片文件夹</label><div class="path-control"><input id="imageFolder" data-lock placeholder="选择存放原图的文件夹"><button data-browse="imageFolder" data-lock aria-label="选择图片文件夹">选择</button></div>
+      <button id="readFolder" class="secondary wide" data-lock>读取文件夹</button>
+      <p class="hint">PNG / JPG / WEBP / BMP / TIFF<br>原始图片不会被覆盖。</p>
+      <div class="divider"></div><label for="outputFolder">结果保存位置</label><div class="path-control"><input id="outputFolder" data-lock><button data-browse="outputFolder" data-lock aria-label="选择输出文件夹">选择</button></div>
+      <p class="hint">每次生成自动保存图片、蒙版和参数。</p>
+    </section>
+    <div class="local-note"><span>◈</span><p>模型和图片都留在你的电脑。<br>不需要 API Key。</p></div>
+  </aside>
+  <section class="editor-column">
+    <div class="editor card">
+      <div class="editor-toolbar"><div class="view-tabs" role="group" aria-label="图片视图"><button id="originalTab" class="active" data-lock>原图 · 框选</button><button id="resultTab" data-lock disabled>生成结果</button></div><div class="editor-actions"><button id="clearRegion" class="quiet" data-lock>清除选框</button><label for="zoom">缩放</label><select id="zoom"><option value="fit">适应</option><option value="1">100%</option><option value="2">200%</option></select></div></div>
+      <div id="canvasArea" class="canvas-area">
+        <div id="emptyCanvas" class="empty-canvas"><div class="empty-icon"><svg viewBox="0 0 92 76" aria-hidden="true"><rect x="8" y="8" width="76" height="60" rx="6"/><path d="m9 54 22-21 18 16 12-11 22 22"/><circle cx="64" cy="25" r="6"/><path class="accent" d="M28 20h10m-10 0v10m36 26H54m10 0V46"/></svg></div><h3>从一张图片开始</h3><p>在左侧选择图片文件夹，然后点击下方缩略图。<br>拖动鼠标画框，橙色区域就是缺陷生成范围。</p><span class="empty-pill">拖动框选 → 输入缺陷 → 开始生成</span></div>
+        <canvas id="imageCanvas" hidden aria-label="图片框选画布"></canvas>
+      </div>
+      <div class="canvas-footer"><span id="imageInfo">尚未选择图片</span><span id="regionInfo">等待框选</span></div>
+    </div>
+    <section class="gallery card"><div class="gallery-header"><h2>图片列表 <span id="imageCount">0</span></h2><div><button id="previousImage" class="quiet" data-lock aria-label="上一张">←</button><button id="nextImage" class="quiet" data-lock aria-label="下一张">→</button></div></div><div id="galleryList" class="gallery-list"><p class="hint">读取文件夹后，图片会显示在这里。</p></div></section>
+    <div id="resultSummary" class="result-summary" hidden><div><strong>已保存生成结果</strong><p id="savedPath"></p></div><a id="downloadResult" class="secondary" download>下载图片 ↓</a></div>
+  </section>
+  <aside class="right-panel card">
+    <div class="section-heading"><span class="step">03</span><h2>描述与生成</h2></div>
+    <label for="defectName">你想生成什么缺陷？</label><input id="defectName" class="defect-input" data-lock placeholder="例如：划伤、气孔、加工异常" maxlength="200">
+    <div class="suggestions"><button data-defect="划伤" data-lock>划伤</button><button data-defect="裂纹" data-lock>裂纹</button><button data-defect="气孔" data-lock>气孔</button><button data-defect="加工异常" data-lock>加工异常</button></div>
+    <button id="translateButton" class="text-button" data-lock>中文 → 英文提示词 <span>↗</span></button>
+    <p id="translationInfo" class="hint">也可以直接开始生成，我们会先自动翻译。</p>
+    <details id="promptDetails"><summary>查看或修改英文提示词</summary><label for="englishPrompt" class="sr-only">英文提示词</label><textarea id="englishPrompt" data-lock rows="5" placeholder="翻译后的提示词会显示在这里，也可直接输入英文。"></textarea></details>
+    <div class="divider"></div>
+    <label class="range-label" for="defectRatio">中心缺陷范围 <output id="ratioValue">45%</output></label><input id="defectRatio" data-lock type="range" min="10" max="100" value="45"><p class="hint">以选框中心为中心，数值越小，缺陷越集中。</p>
+    <label class="range-label" for="strength">生成强度 <output id="strengthValue">0.75</output></label><input id="strength" data-lock type="range" min="10" max="100" value="75"><p class="hint">越高越容易产生明显缺陷，也可能改变更多纹理。</p>
+    <details><summary>高级生成设置</summary><div class="two-fields"><div><label for="resolution">生成分辨率</label><select id="resolution" data-lock><option value="256" selected>256 · 与训练一致</option><option value="512">512</option><option value="768">768</option><option value="1024">1024</option></select></div><div><label for="steps">采样步数</label><input id="steps" data-lock type="number" value="30" min="5" max="100"></div></div><div class="two-fields"><div><label for="guidance">提示词引导</label><input id="guidance" data-lock type="number" value="5" min="1" max="15" step="0.5"></div><div><label for="seed">随机种子</label><input id="seed" data-lock type="number" value="-1" min="-1" max="4294967295"></div></div><p class="hint">种子为 -1 时每次随机；保存的参数中记录实际种子。</p></details>
+    <details><summary>中文翻译设置</summary><label for="translationFolder">本地中英翻译模型</label><div class="path-control"><input id="translationFolder" data-lock><button data-browse="translationFolder" data-lock aria-label="选择翻译模型目录">选择</button></div><label class="checkbox-label"><input id="allowDownload" data-lock type="checkbox" checked> 允许首次下载翻译模型</label><p class="hint">常见缺陷使用内置词典。其他中文首次使用时下载中英模型，之后离线翻译；名称和图片不会上传。</p></details>
+    <div class="generate-area"><button id="generateButton" class="primary wide" disabled>✧ 开始生成缺陷</button><p id="readyHint" class="hint centered">先加载模型、选择图片并框选位置</p><div id="jobProgress" hidden><div class="progress-track"><div id="progressFill"></div></div><p id="jobMessage" role="status" aria-live="polite"></p><button id="cancelButton" class="quiet wide" hidden>取消本次生成</button></div></div>
+    <p class="footnote">仅修改中央蒙版内的像素。生成位置受到约束，但具体缺陷形状与质量仍需人工检查。</p>
+  </aside>
+</main>
+<footer class="page-footer">DEFECT STUDIO <span>你的图像 · 你的模型 · 你的工作台</span></footer>
+<div id="toast" role="alert" hidden></div>
+<dialog id="folderDialog"><div class="dialog-heading"><h2 id="browserTitle">选择本地文件夹</h2><button id="closeBrowser" class="quiet" aria-label="关闭文件选择">✕</button></div><div id="shortcuts" class="shortcuts"></div><div class="path-control browse-path"><button id="parentFolder" aria-label="上一级目录">↑</button><input id="browsePath" aria-label="当前浏览目录"><button id="gotoFolder">前往</button></div><div id="folderEntries" class="folder-entries"></div><p id="browseError" class="error-text"></p><div class="dialog-footer"><span class="hint">点击文件夹进入，选择完整训练输出目录。</span><button id="selectFolder" class="primary">选择此文件夹</button></div></dialog>
+<dialog id="helpDialog"><div class="dialog-heading"><h2>三步，完成一次缺陷生成</h2><button id="closeHelp" class="quiet" aria-label="关闭使用说明">✕</button></div><ol class="help-steps"><li><strong>加载本地模型</strong><p>选择你的 SD3 Medium 完整训练输出文件夹。界面已预填桌面的 sd3_defect_model 目录。8GB 显存先选“省显存”。</p></li><li><strong>选择图片并画框</strong><p>读取图片文件夹，点击缩略图。在原图上按住鼠标拖动；浅橙色的中央区域才是真正修改的范围。</p></li><li><strong>输入缺陷并生成</strong><p>输入中文名称，点击开始生成。英文提示词可预览和修改。完成后在“生成结果”查看，图片自动另存，不覆盖原图。</p></li></ol><div class="help-note">若界面提示 CPU：当前 Python 缺少 CUDA 版 PyTorch。安装方法见项目内《工作台使用说明.md》。关闭终端窗口会停止应用。</div></dialog>
+</body>
+</html>
